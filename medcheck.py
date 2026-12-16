@@ -2,7 +2,8 @@
 import argparse
 from hashlib import sha256
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZipFile, BadZipFile
+import zlib
 from xml.etree import ElementTree as ET
 from posixpath import normpath
 
@@ -51,23 +52,61 @@ def slides(path):
             raise ValueError('无有效页面')
         return len(seen)
 
-if __name__=='__main__':
-    parser = argparse.ArgumentParser(description='离线图片分批及 PPTX 基础结构检查')
-    parser.add_argument('path',type=Path)
-    parser.add_argument('--size',type=int,default=10)
-    args=parser.parse_args()
+
+def plan(folder, size=10):
+    import re
+
+    def order(path):
+        parts = re.split(r'([0-9]+)', path.name.casefold())
+        return [int(s) if i % 2 else s for i, s in enumerate(parts)], path.name
+
+    groups = {}
+    for file in sorted(folder.iterdir(), key=order):
+        if (not file.is_symlink() and file.is_file()
+                and file.suffix.lower() in {'.jpg', '.jpeg', '.png', '.webp'}):
+            groups.setdefault(digest(file), []).append(file.name)
+    return [[groups[key] for key in batch] for batch in batches(groups, size)]
+
+
+def positive(value):
+    n = int(value)
+    if n < 1:
+        raise argparse.ArgumentTypeError('请输入正整数')
+    return n
+
+
+def main():
+    parser = argparse.ArgumentParser(description='离线图片分批及 PPTX 页数核对')
+    parser.add_argument('path', type=Path)
+    parser.add_argument('--size', type=positive, help='每批图片数，默认 10')
+    parser.add_argument('--expect-pages', type=positive, help='要求的 PPTX 总页数')
+    args = parser.parse_args()
     try:
         if args.path.is_dir():
-            groups={}
-            for f in sorted(args.path.iterdir()):
-                if f.is_file() and not f.is_symlink() and f.suffix.lower() in {'.jpg','.jpeg','.png','.webp'}:
-                    groups.setdefault(digest(f),[]).append(f.name)
-            print('去重后图片数',len(groups))
-            for i,group in enumerate(batches(groups,args.size),1):
-                print('第',i,'批',len(group),'张')
-                for key in group:
-                    print(' ',groups[key][0], '重复数',len(groups[key])-1)
+            if args.expect_pages:
+                parser.error('--expect-pages 仅适用于 PPTX 文件')
+            groups = plan(args.path, args.size or 10)
+            unique = sum(map(len, groups))
+            total = sum(len(names) for group in groups for names in group)
+            print(f'共 {total} 张，重复 {total-unique} 张，去重后 {unique} 张')
+            for i, group in enumerate(groups, 1):
+                print(f'第 {i} 批 · {len(group)} 张')
+                for names in group:
+                    print('  ' + names[0])
+                    for duplicate in names[1:]:
+                        print('    同内容文件 → ' + duplicate)
         else:
-            print('基础结构检查通过，页数', slides(args.path))
-    except Exception as exc:
-        parser.exit(1,'无法检查，请核对路径、格式及文件完整性。'+type(exc).__name__+'\n')
+            if args.size:
+                parser.error('--size 仅适用于图片目录')
+            actual = slides(args.path)
+            print('基础结构检查通过，页数', actual)
+            if args.expect_pages and actual != args.expect_pages:
+                parser.exit(1, f'页数不符，要求 {args.expect_pages} 页，实际 {actual} 页。\n')
+            if args.expect_pages:
+                print('页数符合要求')
+    except (OSError, ValueError, KeyError, RuntimeError, ET.ParseError, BadZipFile, EOFError, zlib.error) as exc:
+        parser.exit(1, '检查失败，请核对文件路径、权限和格式。' + type(exc).__name__ + '\n')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,17 +1,48 @@
 # MedPPT-Agent · 离线资料检查工具
 
-Offline batch planning and basic PPTX checks. Python 3.10+, standard library only.
+为医护课件制作整理截图、核对页数。Python 3.10+，只用标准库。下方有英文说明。  
+Offline screenshot planning and PPTX checks for medical and nursing presentations. English instructions below.
 
-第一版支持按内容去重、图片分批、PPTX 页数与页面引用检查。暂未接入 AI，不生成课件，也不验证医学内容或视觉效果。
+## 快速开始
 
-把脚本单独放在本地，使用可信的虚构测试资料。在此目录打开终端执行以下命令。macOS 可将 py 换成 python3。
+下载源代码并解压。在包含 medcheck.py 的文件夹打开终端。Windows 使用 py，macOS 和 Linux 使用 python3。命令中的路径请换成自己的测试路径。
 
-    py medcheck.py "D:\Demo\images" --size 10
-    py medcheck.py "D:\Demo\sample.pptx"
+先运行内置测试，无需客户资料。
+
     py -m unittest -v
 
-按文件名排序，仅遍历一层 JPG、JPEG、PNG、WebP，按 SHA-256 去重，输出首个文件名和重复数。输入 23 张不同图片时预期 10、10、3。不会移动或上传文件。请勿提交数据或包含敏感文件名的终端截图。
+按每批 10 张列出图片清单。
 
-PPTX 检查限常规 OOXML，最多 5000 个条目，解压总量 256 MiB，单个解析 XML 8 MiB。不打开 Office，不提供安全扫描或完整兼容性保证。失败退出码为 1。
+    py medcheck.py "D:\Demo\images" --size 10
 
-欢迎用合成样本报告可复现的问题。沿用仓库根目录 MIT 许可。
+例如目录中有截图1至截图24，截图24与截图2内容完全相同。此时程序列出 10、10、3 三批，截图24标在截图2下面。只输出清单，不移动、删除或上传文件。
+
+检查 PPTX 是否符合 20 页的要求。
+
+    py medcheck.py "D:\Demo\sample.pptx" --expect-pages 20
+
+若实际为 18 页，程序会提示“页数不符，要求 20 页，实际 18 页”。总数包含隐藏页及封面。省略 --expect-pages 可只查结构和页数。
+
+## 适用范围
+
+- 仅读取当前目录中的 JPG、JPEG、PNG、WebP，按文件名中的数字排序，跳过子目录和符号链接。根据扩展名筛选，按 SHA-256 对比文件内容，不识别裁剪、压缩后的近似图。
+- PPTX 检查常规 OOXML 文件的主文档、页面列表及引用。最多 5000 个条目，解压总量 256 MiB，单个解析 XML 8 MiB。仅使用可信文件。
+- 无 AI 服务、临床审核、课件生成、视觉排版检查或恶意文件扫描。终端会显示文件名。请勿公开患者资料、客户文件或含身份信息的日志。
+
+## English quick start
+
+Run from the extracted source directory with Python 3.10 or newer. No external packages required. The CLI prints Chinese messages.
+
+    python3 -m unittest -v
+    python3 medcheck.py ./images --size 10
+    python3 medcheck.py ./sample.pptx --expect-pages 20
+
+The planner groups byte-identical images by SHA-256, lists duplicate names and sorts numbered filenames naturally. It scans one directory level for JPG, JPEG, PNG and WebP files. It does not move, delete or upload files.
+
+The PPTX checker counts slide references, including hidden slides. Omit --expect-pages to skip the target count check. Exit codes are 0 for success, 1 for a failed check or page mismatch and 2 for invalid arguments.
+
+Use trusted inputs only. Basic structural checks cannot verify layout, medical accuracy or file safety. Report issues with synthetic examples only. Do not share sensitive filenames or clinical records.
+
+## License
+
+MIT · See LICENSE in the repository.
