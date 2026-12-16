@@ -1,5 +1,20 @@
 # MedPPT-Agent · 离线资料检查工具
 
+## 0.3.0 桌面试用版
+
+Windows 请先解压全部文件，安装带 Tcl/Tk 的 Python 3.10 或更高版本，再双击 Start.cmd。无需 API 密钥。macOS 和 Linux 可在有桌面环境和 Tk 的情况下运行 python3 app.py。
+
+1. 点「查看分批示例」。示例为预设清单，无需导入文件。24 张中有 1 张重复，保留 23 张，分为 10、10、3 张。
+2. 选「图片分批与去重」，选择本地测试文件夹，填每批张数，点「开始检查」。只列清单，不会改动源文件。
+3. 选「PPTX 页数核对」，选择可信的 .pptx，按需填目标页数，再点「开始检查」。切换模式会清空结果，请先保存需要的报告。
+4. 可选「导出 TXT 报告」，使用新文件名。报告包含文件名，仅保存在受控位置。请勿上传报告或任何真实病例。
+
+## Desktop preview
+
+Extract all files. Use Python 3.10+ with Tk. On Windows, double-click Start.cmd. On macOS/Linux, run python3 app.py in a graphical session. The Chinese desktop UI provides a synthetic example, batch planning, page-count checks and optional local TXT export. Reports include filenames. Choose a new file name to avoid overwriting a report. CLI instructions below.
+
+## 命令行
+
 为医护课件制作整理截图、核对页数。Python 3.10+，只用标准库。下方有英文说明。  
 Offline screenshot planning and PPTX checks for medical and nursing presentations. English instructions below.
 
